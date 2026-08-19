@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<!-- 本工作台为本地单文件 HTML（猫咪记录），全内联零外链，数据存 localStorage，便于演示与局部微调 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>猫咪记录</title>
+<style>
+  :root{
+    --bg:#FFFFFF; --card:#FFFFFF; --ink:#3A352E; --sub:#9C9488;
+    --line:#F0EAD0; --primary:#F2D97A; --primary-d:#B8963F;
+    --soft:#FDF6D9; --red:#E06C5F; --green:#7CB89A; --blue:#7FABD8;
+    --shadow:0 6px 20px rgba(180,160,80,.10);
+    --r:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  input,select,textarea{font-family:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);width:100%;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);}
+  textarea{resize:vertical;min-height:64px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:12px;background:var(--primary);color:var(--ink);font-weight:600;min-height:44px;transition:.15s;}
+  .btn:active{transform:scale(.97);}
+  .btn.ghost{background:var(--soft);color:var(--primary-d);}
+  .btn.line{background:#fff;border:1px solid var(--line);color:var(--ink);}
+  .btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px;}
+  .btn.danger{background:var(--red);color:#fff;}
+  .btn:disabled{opacity:.5;}
+
+  /* layout */
+  .app{display:flex;min-height:100vh;}
+  .sidebar{width:210px;flex:0 0 210px;background:#fff;border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;padding:6px 8px 16px;}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;}
+  .navitem{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;color:var(--sub);font-weight:600;margin-bottom:4px;width:100%;text-align:left;}
+  .navitem.active{background:var(--soft);color:var(--primary-d);}
+  .navitem svg{width:20px;height:20px;flex:0 0 20px;}
+  .main{flex:1;min-width:0;max-width:980px;margin:0 auto;padding:18px 18px 90px;}
+
+  /* topbar */
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+  .top-title{font-weight:800;font-size:20px;flex:1;}
+  .sync{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--green);background:#EAF7F0;border-radius:999px;padding:5px 10px;}
+
+  /* today */
+  .today{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;box-shadow:var(--shadow);}
+  .today h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px;color:var(--ink);}
+  .today .empty{color:var(--sub);font-size:13px;padding:6px 0;}
+  .td-item{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);}
+  .td-item:last-child{margin-bottom:0;}
+  .td-dot{display:block;width:9px;height:9px;border-radius:50%;flex:0 0 9px;align-self:center;min-width:9px;min-height:9px;max-width:9px;max-height:9px;box-sizing:border-box;font-size:0;line-height:0;}
+  .td-dot.over{background:var(--red);}
+  .td-dot.today{background:var(--primary);}
+  .td-dot.soon{background:var(--blue);}
+  .td-main{flex:1;min-width:0;}
+  .td-main .t1{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .td-main .t2{font-size:12px;color:var(--sub);}
+  .td-item.over .t1{color:var(--red);}
+
+  /* cards */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:var(--shadow);}
+  .card h2{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;}
+  .row > *{flex:1 1 0;min-width:0;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px;font-weight:600;}
+  .field input,.field select,.field textarea{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;font-size:14px;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;color:var(--ink);}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;}
+  .seg button{padding:8px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;min-height:40px;flex:1;min-width:80px;}
+  .seg button.on{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+  /* record list */
+  .filterbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  .filterbar input,.filterbar select{padding:8px 10px;font-size:14px;min-height:40px;flex:1;min-width:120px;}
+  .rec{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff;}
+  .rec .top{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .tag{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--primary-d);font-weight:600;}
+  .tag.t2{background:#EAF1FB;color:var(--blue);}
+  .tag.t3{background:#EAF7F0;color:var(--green);}
+  .tag.t4{background:#FFF8E1;color:#B8963F;}
+  .rec .title{font-weight:700;font-size:15px;}
+  .rec .meta{font-size:12px;color:var(--sub);display:flex;gap:10px;flex-wrap:wrap;}
+  .rec .amt{margin-left:auto;font-weight:800;font-size:15px;}
+  .amt.out{color:var(--red);} .amt.in{color:var(--green);}
+  .rec .desc{font-size:13px;color:var(--ink);margin-top:6px;opacity:.85;}
+  .rec .acts{display:flex;gap:6px;margin-top:8px;}
+  .rec .acts button{font-size:12px;color:var(--sub);padding:5px 10px;border:1px solid var(--line);border-radius:8px;}
+
+  /* stats */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;}
+  .stat-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);}
+  .stat-box .v{font-size:24px;font-weight:800;}
+  .stat-box .l{font-size:12px;color:var(--sub);margin-top:2px;}
+  .stat-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:var(--shadow);}
+  .stat-card h3{margin:0 0 10px;font-size:15px;}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:8px;}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle;}
+
+  /* cat cards */
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-bottom:18px;}
+  .cat-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);position:relative;}
+  .cat-card .ava{width:56px;height:56px;border-radius:16px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden;margin-bottom:10px;}
+  .cat-card .ava img{width:100%;height:100%;object-fit:cover;}
+  .ava-up{display:flex;align-items:center;gap:14px;}
+  .ava-prev{width:64px;height:64px;border-radius:16px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden;flex:none;}
+  .ava-prev img{width:100%;height:100%;object-fit:cover;}
+  .ava-btns{display:flex;flex-direction:column;gap:8px;}
+  .cat-card .nm{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;}
+  .cat-card .badge{font-size:11px;background:var(--soft);color:var(--primary-d);padding:2px 8px;border-radius:999px;font-weight:600;}
+  .cat-card .info{font-size:13px;color:var(--sub);margin:8px 0;display:flex;flex-direction:column;gap:6px;}
+  .cat-card .info .lab{display:inline-block;min-width:40px;color:var(--sub);font-size:12px;margin-right:8px;opacity:.85;}
+  .cat-card .acts{display:flex;gap:6px;margin-top:6px;}
+  .cat-card.add{display:flex;align-items:center;justify-content:center;min-height:220px;cursor:pointer;transition:.15s;background:var(--bg);}
+  .cat-card.add:hover{background:#fff;border-color:var(--primary);}
+  .cat-card.add .add-inner{width:56px;height:56px;border-radius:50%;border:2px dashed var(--primary);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:300;}
+
+  /* reminder */
+  .rem{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff;}
+  .rem.over{border-color:#F6C9BE;}
+  .rem .top{display:flex;align-items:center;gap:8px;}
+  .rem .title{font-weight:700;}
+  .rem .when{font-size:12px;color:var(--sub);margin-left:auto;}
+  .rem.over .when{color:var(--red);font-weight:600;}
+  .rem .meta{font-size:12px;color:var(--sub);margin-top:4px;}
+  .rem .acts{display:flex;gap:6px;margin-top:8px;}
+  .rem .acts button{font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);}
+  .rem .acts .done-tag{font-size:12px;color:var(--sub);padding:6px 12px;border-radius:8px;border:1px solid var(--line);}
+  .switch{position:relative;width:42px;height:24px;background:#ddd;border-radius:999px;transition:.2s;flex:0 0 42px;}
+  .switch.on{background:var(--green);}
+  .switch::after{content:"";position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:.2s;}
+  .switch.on::after{left:21px;}
+
+  /* 时间线（记录按天分组，左侧竖线 + 端点日期） */
+  .tl-day{display:flex;gap:12px;align-items:stretch;margin-bottom:4px;}
+  .tl-axis{display:flex;flex-direction:column;align-items:center;flex:0 0 68px;width:68px;}
+  .tl-date{font-size:11px;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 8px;white-space:nowrap;margin-bottom:6px;text-align:center;line-height:1.35;}
+  .tl-rail{flex:1;width:2px;background:var(--line);border-radius:2px;min-height:12px;}
+  .tl-items{flex:1;min-width:0;padding-bottom:10px;}
+
+  /* 提醒状态圆点（大小一致、左对齐） + 禁用按钮 */
+  .rem-dot{display:block;width:9px;height:9px;border-radius:50%;flex:0 0 9px;min-width:9px;min-height:9px;max-width:9px;max-height:9px;background:var(--green);box-sizing:border-box;font-size:0;line-height:0;}
+  .rem-dot.over{background:var(--red);}
+  .rem-dot.off{background:#CFC6C0;}
+  .rem .acts button:disabled{opacity:.45;cursor:not-allowed;}
+
+  /* FAB */
+  .fab{position:fixed;right:20px;bottom:calc(90px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(120,100,70,.2);z-index:50;}
+
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(40,30,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:60;padding:0;}
+  .mask.open{display:flex;}
+  .sheet{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;}
+  .sheet h3{margin:0 0 14px;font-size:17px;display:flex;align-items:center;gap:8px;}
+  .sheet .close{margin-left:auto;color:var(--sub);font-size:22px;}
+  .toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:rgba(40,30,25,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:99;opacity:0;transition:.25s;pointer-events:none;}
+  .toast.show{opacity:1;}
+
+  .hint{font-size:12px;color:var(--sub);background:var(--soft);border-radius:10px;padding:8px 12px;margin-top:8px;}
+  .empty-state{text-align:center;color:var(--sub);padding:30px 10px;}
+  .empty-state .big{font-size:40px;margin-bottom:8px;}
+
+  /* 纯文字 Tab 导航 */
+  .tabnav{display:flex;gap:8px;margin-bottom:16px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:6px;box-shadow:var(--shadow);position:sticky;top:0;z-index:10;}
+  .tabnav button{flex:1;padding:10px 8px;border-radius:10px;font-size:14px;font-weight:600;color:var(--sub);min-height:44px;}
+  .tabnav button.active{background:var(--soft);color:var(--primary-d);}
+
+  /* 底部固定新建按钮 */
+  .section-foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 16px;margin-top:4px;z-index:5;}
+  .section-foot .btn{width:100%;}
+
+  /* 默认猫咪卡片边框 */
+  .cat-card.default{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary),var(--shadow);}
+
+  /* mobile */
+  .bottomnav{display:none;}
+  @media(max-width:768px){
+    .sidebar{display:none;}
+    .main{padding:14px 14px 90px;}
+    .sync{display:none;}
+    .top-title{font-size:17px;}
+    .fab{bottom:calc(90px + env(safe-area-inset-bottom));}
+    .section-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom));}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- PC 侧边栏 -->
+  <aside class="sidebar">
+    <button class="navitem active" data-view="ledger" onclick="switchView('ledger')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>日常记录</button>
+    <button class="navitem" data-view="stats" onclick="switchView('stats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>数据统计</button>
+    <button class="navitem" data-view="remind" onclick="switchView('remind')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>周期提醒</button>
+    <button class="navitem" data-view="profile" onclick="switchView('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>猫咪档案</button>
+</aside>
+
+  <main class="main">
+    <div class="topbar">
+      <span class="sync" id="syncTip">● 本地已保存</span>
+    </div>
+
+    <!-- 今天要处理 -->
+    <div class="today" id="todayBox"></div>
+
+    <!-- 纯文字 Tab 导航 -->
+    <nav class="tabnav" id="tabnav">
+      <button class="active" data-view="ledger" onclick="switchView('ledger')">日常记录</button>
+      <button data-view="stats" onclick="switchView('stats')">数据统计</button>
+      <button data-view="remind" onclick="switchView('remind')">周期提醒</button>
+      <button data-view="profile" onclick="switchView('profile')">猫咪档案</button>
+    </nav>
+
+    <!-- 台账视图 -->
+    <section id="view-ledger">
+      <div class="filterbar">
+        <select id="fCat" onchange="renderLedger()"><option value="">全部猫咪</option></select>
+        <select id="fType" onchange="renderLedger()">
+          <option value="">全部类型</option>
+          <option value="日常护理">日常护理</option>
+          <option value="健康医疗">健康医疗</option>
+          <option value="消费支出">消费支出</option>
+          <option value="其他事项">其他事项</option>
+        </select>
+        <input id="fKw" placeholder="搜索事项/备注/商品/药品" oninput="renderLedger()">
+      </div>
+      <div id="ledgerList"></div>
+    </section>
+
+    <!-- 统计视图 -->
+    <section id="view-stats" style="display:none"></section>
+
+    <!-- 提醒视图 -->
+    <section id="view-remind" style="display:none"></section>
+
+    <!-- 档案 + 设置 合并页 -->
+    <section id="view-profile" style="display:none">
+      <div id="profileCats"></div>
+      <div id="profileSettings"></div>
+    </section>
+  </main>
+</div>
+
+<!-- 移动端底部导航 -->
+<nav class="bottomnav">
+  <button class="bn active" data-view="ledger" onclick="switchView('ledger')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>日常记录</button>
+  <button class="bn" data-view="stats" onclick="switchView('stats')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>数据统计</button>
+  <button class="bn" data-view="remind" onclick="switchView('remind')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>周期提醒</button>
+  <button class="bn" data-view="profile" onclick="switchView('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>猫咪档案</button>
+</nav>
+
+<!-- 悬浮新增 -->
+<button class="fab" title="快速记录" onclick="openRecordModal()">＋</button>
+
+<!-- 弹层 -->
+<div class="mask" id="mask" onclick="if(event.target===this)closeModal()">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+
+<script>
+/* ============ 数据层 ============ */
+const K='wb_catledger_';
+let cats=JSON.parse(localStorage.getItem(K+'cats')||'[]');
+let records=JSON.parse(localStorage.getItem(K+'records')||'[]');
+let reminders=JSON.parse(localStorage.getItem(K+'reminders')||'[]');
+let currentCatId=localStorage.getItem(K+'cur')||'';
+
+const TODAY='2026-08-19'; // 演示当前日期（与示例数据对齐）
+const TYPES=['日常护理','健康医疗','消费支出','其他事项'];
+const ITEMS={
+ '日常护理':['喂食','换水','铲屎','梳毛','剪指甲','擦脚','晒太阳','环境消毒'],
+ '健康医疗':['疫苗接种','体内外驱虫','体检','就医','用药','皮肤问题','呕吐腹泻','体重监测'],
+ '消费支出':['猫粮','猫砂','零食','玩具','用具','医疗费用','洗护费用','寄养费用'],
+ '其他事项':['绝育','发情','洗澡','外出','寄养','换粮']
+};
+const CAT_OF={};
+const fmt=d=>d;
+
+function seed(){
+  cats=[
+    {id:'c1',name:'咪咪',gender:'母',breed:'英国短毛猫',birthMonth:24,avatar:'',furColor:'蓝白',neutered:'已绝育',personality:'粘人',note:'挑食大王',isDefault:true},
+    {id:'c2',name:'团子',gender:'公',breed:'中华田园橘猫',birthMonth:12,avatar:'',furColor:'橘白',neutered:'未绝育',personality:'活泼',note:'',isDefault:false}
+  ];
+  records=[
+    {id:'r1',catId:'c1',catName:'咪咪',time:'2026-08-19 08:30',category:'日常护理',itemType:'喂食',tags:'早餐',desc:'冻干+主食罐',note:'',amount:0,productName:'',channel:'',qty:0,validDate:'',medicineName:'',dose:'',recheckDate:'',temp:'',weight:'',nextRemind:'',images:[]},
+    {id:'r2',catId:'c1',catName:'咪咪',time:'2026-08-18 19:00',category:'日常护理',itemType:'换水',tags:'',desc:'',note:'',amount:0,productName:'',channel:'',qty:0,validDate:'',medicineName:'',dose:'',recheckDate:'',temp:'',weight:'',nextRemind:'',images:[]},
+    {id:'r3',catId:'c1',catName:'咪咪',time:'2026-08-15 10:00',category:'健康医疗',itemType:'体内外驱虫',tags:'',desc:'大宠爱滴剂',note:'',amount:0,productName:'',channel:'',qty:0,validDate:'',medicineName:'大宠爱',dose:'1支',recheckDate:'',temp:'',weight:'',nextRemind:'2026-11-15',images:[]},
+    {id:'r4',catId:'c1',catName:'咪咪',time:'2026-08-10 15:20',category:'消费支出',itemType:'猫粮',tags:'囤货',desc:'',note:'双十一预热价',amount:199,productName:'渴望鸡肉',channel:'天猫',qty:2,validDate:'2027-08-01',medicineName:'',dose:'',recheckDate:'',temp:'',weight:'',nextRemind:'',images:[]},
+    {id:'r5',catId:'c1',catName:'咪咪',time:'2026-07-20 09:00',category:'健康医疗',itemType:'体重监测',tags:'',desc:'',note:'',amount:0,productName:'',channel:'',qty:0,validDate:'',medicineName:'',dose:'',recheckDate:'',temp:'',weight:'4.2',nextRemind:'',images:[]},
+    {id:'r6',catId:'c1',catName:'咪咪',time:'2026-08-05 11:00',category:'健康医疗',itemType:'疫苗接种',tags:'',desc:'猫三联第二针',note:'',amount:0,productName:'',channel:'',qty:0,validDate:'',medicineName:'猫三联',dose:'1支',recheckDate:'',temp:'',weight:'',nextRemind:'2026-09-05',images:[]},
+    {id:'r7',catId:'c2',catName:'团子',time:'2026-08-17 12:00',category:'消费支出',itemType:'猫砂',tags:'',desc:'',note:'',amount:89,productName:'pidan混合猫砂',channel:'京东',qty:1,validDate:'',medicineName:'',dose:'',recheckDate:'',temp:'',weight:'',nextRemind:'',images:[]},
+    {id:'r8',catId:'c2',catName:'团子',time:'2026-08-12 08:00',category:'日常护理',itemType:'喂食',tags:'',desc:'',note:'',amount:0,productName:'',channel:'',qty:0,validDate:'',medicineName:'',dose:'',recheckDate:'',temp:'',weight:'',nextRemind:'',images:[]}
+  ];
+  reminders=[
+    {id:'m1',catId:'c2',catName:'团子',title:'体外驱虫',type:'驱虫周期',remindTime:'2026-08-17',advanceDays:3,repeat:'每季度',enabled:true,status:'pending'},
+    {id:'m2',catId:'c1',catName:'咪咪',title:'喂化毛膏',type:'用药复查',remindTime:'2026-08-19',advanceDays:0,repeat:'每月',enabled:true,status:'pending'},
+    {id:'m3',catId:'c1',catName:'咪咪',title:'年度体检',type:'年度体检',remindTime:'2026-08-22',advanceDays:7,repeat:'每年',enabled:true,status:'pending'}
+  ];
+  currentCatId='c1';
+  saveAll();
+}
+function saveAll(){
+  localStorage.setItem(K+'cats',JSON.stringify(cats));
+  localStorage.setItem(K+'records',JSON.stringify(records));
+  localStorage.setItem(K+'reminders',JSON.stringify(reminders));
+  localStorage.setItem(K+'cur',currentCatId);
+  stampSync();
+}
+function stampSync(){const t=document.getElementById('syncTip');if(t){t.textContent='● 本地已保存 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});}}
+
+// 注意：不再首次自动灌入示例数据，保证线上发布版本对新访客是干净的空状态。
+// 如需演示，可在「猫咪档案 → 数据备份与恢复」中手动点击「载入示例数据」。
+if(!currentCatId&&cats.length)currentCatId=cats[0].id;
+
+/* ============ 工具 ============ */
+function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1600);}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function catById(id){return cats.find(c=>c.id===id);}
+function prevMonth(d){const [y,m]=d.split('-').map(Number);const dt=new Date(y,m-1,1);dt.setMonth(dt.getMonth()-1);return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;}
+function clsOf(cat){return cat==='消费支出'?'t3':cat==='健康医疗'?'t2':cat==='其他事项'?'t4':'';}
+
+/* ============ 视图切换 ============ */
+const TITLES={ledger:'记录',stats:'数据统计',remind:'周期提醒',profile:'档案'};
+function switchView(v){
+  document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.querySelectorAll('.bn').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.querySelectorAll('.tabnav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  ['ledger','stats','remind','profile'].forEach(id=>{
+    const el=document.getElementById('view-'+id);if(el)el.style.display=(id===v)?'block':'none';
+  });
+  if(v==='stats')renderStats();
+  if(v==='remind')renderRemind();
+  if(v==='profile')renderProfile();
+  if(v==='ledger')renderLedger();
+  window.scrollTo(0,0);
+}
+
+/* ============ 今天要处理 ============ */
+function renderToday(){
+  const box=document.getElementById('todayBox');
+  const items=[];
+  // 逾期/今日/临近提醒
+  reminders.filter(r=>r.enabled&&r.status==='pending').forEach(r=>{
+    const days=Math.round((new Date(r.remindTime)-new Date(TODAY))/86400000);
+    const done='handleRemind(\''+r.id+'\',\'done\')';
+    if(days<0)items.push({cls:'over',t1:'逾期提醒：'+r.title+'（'+r.catName+'）',t2:'应处理 '+r.remindTime+'，已逾期 '+Math.abs(days)+' 天',act:done,lbl:'完成'});
+    else if(days===0)items.push({cls:'today',t1:'今日提醒：'+r.title+'（'+r.catName+'）',t2:'今天 '+r.remindTime,act:done,lbl:'完成'});
+    else if(days<=r.advanceDays)items.push({cls:'soon',t1:'临近提醒：'+r.title+'（'+r.catName+'）',t2:days+' 天后 '+r.remindTime,act:done,lbl:'完成'});
+  });
+  // 逾期台账（示例：过期用品）
+  records.filter(r=>r.validDate&&r.validDate<TODAY&&r.category==='消费支出').forEach(r=>{
+    items.push({cls:'over',t1:'用品已过期：'+r.productName, t2:r.catName+' · 有效期至 '+r.validDate, act:'', lbl:''});
+  });
+  let html='<h3><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#B8963F" stroke-width="2"><path d="M12 2 2 22h20L12 2Z"/><path d="M12 9v5M12 17h.01"/></svg>今日待办</h3>';
+  if(!items.length)html+='<div class="empty">暂时没有待处理事项，状态良好～</div>';
+  else html+=items.map(i=>`<div class="td-item ${i.cls}">
+      <span class="td-dot ${i.cls}"></span>
+      <div class="td-main"><div class="t1">${esc(i.t1)}</div><div class="t2">${esc(i.t2)}</div></div>
+      ${i.act?`<button class="btn sm" onclick="${i.act}">${i.lbl}</button>`:''}
+    </div>`).join('');
+  box.innerHTML=html;
+}
+
+/* ============ 台账列表 ============ */
+function renderLedger(){
+  const fCat=document.getElementById('fCat').value;
+  const fType=document.getElementById('fType').value;
+  const kw=document.getElementById('fKw').value.trim().toLowerCase();
+  const sel=document.getElementById('fCat');
+  sel.innerHTML='<option value="">全部猫咪</option>'+cats.map(c=>`<option value="${c.id}" ${c.id===fCat?'selected':''}>${esc(c.name)}</option>`).join('');
+
+  let list=records.slice().sort((a,b)=>b.time.localeCompare(a.time));
+  if(fCat)list=list.filter(r=>r.catId===fCat);
+  if(fType)list=list.filter(r=>r.category===fType);
+  if(kw)list=list.filter(r=>(r.itemType+r.desc+r.note+r.productName+r.medicineName).toLowerCase().includes(kw));
+
+  const box=document.getElementById('ledgerList');
+  if(!list.length){box.innerHTML='<div class="empty-state">暂无记录，点击右下角+开始第一条记录吧</div>';return;}
+  const groups={};
+  list.forEach(r=>{const d=r.time.slice(0,10);(groups[d]=groups[d]||[]).push(r);});
+  const dates=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+  box.innerHTML=dates.map(d=>`<div class="tl-day">
+      <div class="tl-axis"><div class="tl-date">${dateLabel(d)}</div><div class="tl-rail"></div></div>
+      <div class="tl-items">${groups[d].map(recCard).join('')}</div>
+    </div>`).join('');
+}
+function recCard(r){
+  const amt=r.category==='消费支出'&&r.amount?`<span class="amt out">¥${r.amount}</span>`:'';
+  const ex=[];
+  if(r.category==='健康医疗'&&r.medicineName)ex.push('药品 '+r.medicineName+(r.dose?' '+r.dose:''));
+  if(r.category==='健康医疗'&&r.weight)ex.push('体重 '+r.weight+'kg');
+  if(r.nextRemind)ex.push('下次 '+r.nextRemind);
+  if(r.category==='消费支出'&&r.productName)ex.push(r.productName+(r.channel?'·'+r.channel:''));
+  return `<div class="rec">
+    <div class="top">
+      <span class="tag ${clsOf(r.category)}">${esc(r.category)}</span>
+      <span class="title">${esc(r.itemType)}</span>${amt}
+    </div>
+    <div class="meta"><span>${esc(r.catName)}</span>${r.tags?`<span>#${esc(r.tags)}</span>`:''}</div>
+    ${r.desc?`<div class="desc">${esc(r.desc)}</div>`:''}
+    ${ex.length?`<div class="meta">${ex.map(e=>'· '+esc(e)).join(' ')}</div>`:''}
+    <div class="acts">
+      <button onclick="openRecordModal('${r.id}')">编辑</button>
+      <button onclick="delRecord('${r.id}')">删除</button>
+    </div>
+  </div>`;
+}
+function dateLabel(d){
+  const dt=new Date(d+'T00:00:00');const w=['日','一','二','三','四','五','六'][dt.getDay()];
+  return `${dt.getMonth()+1}月${dt.getDate()}日 周${w}`;
+}
+
+/* ============ 台账弹层（新增/编辑） ============ */
+let recDraft=null;
+function openRecordModal(id){
+  let r=id?records.find(x=>x.id===id):null;
+  recDraft=r?JSON.parse(JSON.stringify(r)):{id:uid(),catId:currentCatId,catName:'',time:nowStr(),category:'日常护理',itemType:ITEMS['日常护理'][0],tags:'',desc:'',note:'',amount:0,productName:'',channel:'',qty:0,validDate:'',medicineName:'',dose:'',recheckDate:'',temp:'',weight:'',nextRemind:'',images:[]};
+  recDraft.catName=catById(recDraft.catId)?.name||'';
+  showRecordSheet(r?'编辑台账':'快速记录');
+}
+function nowStr(){const d=new Date();const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;}
+function showRecordSheet(title){
+  const d=recDraft;
+  const typeSeg=TYPES.map(t=>`<button class="${d.category===t?'on':''}" onclick="setCat('${t}')">${t}</button>`).join('');
+  const itemOpts=ITEMS[d.category].map(i=>`<option ${d.itemType===i?'selected':''}>${i}</option>`).join('');
+  const isHealth=d.category==='健康医疗';
+  const isExpense=d.category==='消费支出';
+  const isCycle=['体内外驱虫','疫苗接种','体检'].includes(d.itemType);
+  const sheet=document.getElementById('sheet');
+  sheet.innerHTML=`
+    <h3>${title}<button class="close" onclick="closeModal()">×</button></h3>
+    <div class="field"><label>关联猫咪（必选）</label>
+      <select id="rCat" onchange="d.catId=this.value;d.catName=catById(this.value)?.name||''">${cats.map(c=>`<option value="${c.id}" ${c.id===d.catId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>事项类型（必填）</label>
+      <div class="seg" id="typeSeg">${typeSeg}</div>
+      <select id="rItem" style="margin-top:8px" onchange="d.itemType=this.value;refreshSheet()">${itemOpts}</select></div>
+    <div class="field"><label>记录时间（必填）</label><input id="rTime" type="text" value="${d.time}" onchange="d.time=this.value"></div>
+    <div class="field"><label>自定义标签</label><input id="rTags" value="${esc(d.tags)}" onchange="d.tags=this.value" placeholder="如：早餐/囤货"></div>
+    <div class="field"><label>详情描述</label><textarea id="rDesc" onchange="d.desc=this.value">${esc(d.desc)}</textarea></div>
+
+    ${isHealth?`<div class="card" style="box-shadow:none;background:var(--bg)">
+      <h2 style="font-size:14px">健康医疗专属字段</h2>
+      <div class="row"><div class="field"><label>药品名称</label><input id="rMed" value="${esc(d.medicineName)}" onchange="d.medicineName=this.value"></div>
+      <div class="field"><label>剂量</label><input id="rDose" value="${esc(d.dose)}" onchange="d.dose=this.value"></div></div>
+      <div class="row"><div class="field"><label>体温℃</label><input id="rTemp" value="${esc(d.temp)}" onchange="d.temp=this.value"></div>
+      <div class="field"><label>体重kg</label><input id="rW" value="${esc(d.weight)}" onchange="d.weight=this.value"></div></div>
+      <div class="field"><label>医嘱</label><input id="rAdv" value="${esc(d.advice||'')}" onchange="d.advice=this.value"></div>
+    </div>`:''}
+
+    ${isExpense?`<div class="card" style="box-shadow:none;background:var(--bg)">
+      <h2 style="font-size:14px">消费支出专属字段</h2>
+      <div class="row"><div class="field"><label>金额 ¥</label><input id="rAmt" type="number" value="${d.amount}" onchange="d.amount=this.value"></div>
+      <div class="field"><label>数量</label><input id="rQty" type="number" value="${d.qty}" onchange="d.qty=this.value"></div></div>
+      <div class="row"><div class="field"><label>商品名称</label><input id="rProd" value="${esc(d.productName)}" onchange="d.productName=this.value"></div>
+      <div class="field"><label>购买渠道</label><input id="rCh" value="${esc(d.channel)}" onchange="d.channel=this.value"></div></div>
+      <div class="field"><label>有效期</label><input id="rValid" type="date" value="${d.validDate}" onchange="d.validDate=this.value"></div>
+    </div>`:''}
+
+    ${isCycle?`<div class="field"><label>下次提醒时间（周期类事项）</label><input id="rNext" type="date" value="${d.nextRemind}" onchange="d.nextRemind=this.value"></div>`:''}
+
+    <div class="field"><label>备注</label><input id="rNote" value="${esc(d.note)}" onchange="d.note=this.value"></div>
+    <div class="hint">图片附件能力预留（最多9张，演示版暂以 base64 内联，可在微调时接入上传组件）</div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn line" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="saveRecord()">保存记录</button>
+    </div>`;
+  openModal();
+}
+function setCat(t){recDraft.category=t;recDraft.itemType=ITEMS[t][0];refreshSheet();}
+function refreshSheet(){showRecordSheet('快速记录');}
+function saveRecord(){
+  const d=recDraft;
+  d.catName=catById(d.catId)?.name||'';
+  if(!d.catId){toast('请选择关联猫咪');return;}
+  if(!d.itemType){toast('请选择事项类型');return;}
+  d.amount=parseFloat(d.amount)||0;d.qty=parseFloat(d.qty)||0;
+  const idx=records.findIndex(x=>x.id===d.id);
+  if(idx>=0)records[idx]=d;else records.push(d);
+  saveAll();closeModal();renderLedger();renderToday();if(document.getElementById('view-stats').style.display!=='none')renderStats();
+  toast('已保存');
+}
+function delRecord(id){
+  if(!confirm('确定删除这条台账记录吗？此操作不可撤销。'))return;
+  records=records.filter(r=>r.id!==id);saveAll();renderLedger();renderToday();toast('已删除');
+}
+
+/* ============ 统计 ============ */
+function renderStats(){
+  const box=document.getElementById('view-stats');
+  // 重建 DOM 前先读取当前筛选值，避免每次重渲染被重置为「全部」
+  const curSCat=document.getElementById('sCat')?.value||'';
+  const curSRange=document.getElementById('sRange')?.value||'all';
+  const sel=(v,cur)=>v===cur?'selected':'';
+  // 根据所有记录生成月份选项（保留全部月份，供按月筛选；展示为 x月）
+  const allMonths=[...new Set(records.map(r=>r.time.slice(0,7)))].sort().reverse();
+  const monthOpts=allMonths.map(m=>`<option value="${m}" ${sel(m,curSRange)}>${parseInt(m.slice(5),10)}月</option>`).join('');
+  const scope=cats.length>1?`<div class="filterbar"><select id="sCat" onchange="renderStats()"><option value="">全部猫咪</option>${cats.map(c=>`<option value="${c.id}" ${sel(c.id,curSCat)}>${esc(c.name)}</option>`).join('')}</select>
+    <select id="sRange" onchange="renderStats()"><option value="all" ${sel('all',curSRange)}>全部月份</option><option value="${TODAY.slice(0,7)}" ${sel(TODAY.slice(0,7),curSRange)}>本月</option><option value="${prevMonth(TODAY)}" ${sel(prevMonth(TODAY),curSRange)}>上月</option>${monthOpts}</select></div>`:`<div class="filterbar"><select id="sRange" onchange="renderStats()"><option value="all" ${sel('all',curSRange)}>全部月份</option><option value="${TODAY.slice(0,7)}" ${sel(TODAY.slice(0,7),curSRange)}>本月</option><option value="${prevMonth(TODAY)}" ${sel(prevMonth(TODAY),curSRange)}>上月</option>${monthOpts}</select></div>`;
+  const sCat=curSCat;
+  const sRange=curSRange;
+  let list=records.slice();
+  if(sCat)list=list.filter(r=>r.catId===sCat);
+  if(sRange!=='all')list=list.filter(r=>r.time.slice(0,7)===sRange);
+  const exp=list.filter(r=>r.category==='消费支出'&&r.amount>0);
+  const totalExp=exp.reduce((s,r)=>s+r.amount,0);
+  const careList=list.filter(r=>r.category==='日常护理');
+  const healthW=list.filter(r=>r.category==='健康医疗'&&r.weight).sort((a,b)=>a.time.localeCompare(b.time));
+
+  box.innerHTML=scope+`
+    <div class="stat-grid">
+      <div class="stat-box"><div class="v">¥${totalExp.toFixed(0)}</div><div class="l">总支出</div></div>
+      <div class="stat-box"><div class="v">${careList.length}</div><div class="l">日常护理次数</div></div>
+      <div class="stat-box"><div class="v">${list.filter(r=>r.category==='健康医疗').length}</div><div class="l">健康记录</div></div>
+      <div class="stat-box"><div class="v">${exp.length}</div><div class="l">支出总数</div></div>
+    </div>
+
+    <div class="stat-card"><h3>消费支出占比</h3>${pieByCategory(exp)}${exp.length?legendCat(exp):'<div class="empty-state">暂无消费数据</div>'}</div>
+    <div class="stat-card"><h3>月度支出趋势</h3>${barMonthly(exp)}</div>
+    <div class="stat-card"><h3>体重变化曲线</h3>${lineWeight(healthW)}</div>
+    <div class="stat-card"><h3>日常护理频次</h3>${barCare(careList)}</div>`;
+}
+function legendCat(exp){const map={};exp.forEach(r=>map[r.itemType]=(map[r.itemType]||0)+r.amount);const colors=Object.values(map).map((_,i)=>colorAt(i));let i=0;return '<div class="legend">'+Object.keys(map).map(k=>`<span><i style="background:${colorAt(i++)}"></i>${esc(k)} ¥${map[k].toFixed(0)}</span>`).join('')+'</div>';}
+function colorAt(i){const c=['#F2D97A','#B8D4A0','#A3C6E8','#E8C4A2','#D4C4A8','#C8B8E8','#A8D8D0','#F0B8A0'];return c[i%c.length];}
+function pieByCategory(exp){
+  if(!exp.length)return '';
+  const map={};exp.forEach(r=>map[r.itemType]=(map[r.itemType]||0)+r.amount);
+  const entries=Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  const total=entries.reduce((s,e)=>s+e[1],0);
+  let ang=-Math.PI/2,paths='';
+  entries.forEach((e,i)=>{const frac=e[1]/total;const a2=ang+frac*2*Math.PI;const x1=100+90*Math.cos(ang),y1=100+90*Math.sin(ang);const x2=100+90*Math.cos(a2),y2=100+90*Math.sin(a2);const large=frac>0.5?1:0;paths+=`<path d="M100 100 L${x1.toFixed(1)} ${y1.toFixed(1)} A90 90 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="${colorAt(i)}"/>`;ang=a2;});
+  return `<svg viewBox="0 0 200 200" width="200" height="200" style="display:block;margin:0 auto">${paths}<circle cx="100" cy="100" r="46" fill="#fff"/><text x="100" y="96" text-anchor="middle" font-size="13" fill="#9C9488">合计</text><text x="100" y="114" text-anchor="middle" font-size="15" font-weight="700" fill="#3A352E">¥${total.toFixed(0)}</text></svg>`;
+}
+function barMonthly(exp){
+  const map={};exp.forEach(r=>{const m=r.time.slice(0,7);map[m]=(map[m]||0)+r.amount;});
+  const keys=Object.keys(map).sort();
+  if(!keys.length)return '<div class="empty-state">暂无消费数据</div>';
+  const max=Math.max(...keys.map(k=>map[k]));
+  return `<svg viewBox="0 0 320 160" width="100%" height="160"><line x1="30" y1="140" x2="310" y2="140" stroke="#F0E6DE"/>`+
+    keys.map((k,i)=>{const h=map[k]/max*110;const x=40+i*(270/keys.length);const w=Math.min(36,270/keys.length-10);return `<rect x="${x}" y="${140-h}" width="${w}" height="${h}" rx="5" fill="#F2D97A"/><text x="${x+w/2}" y="${140-h-5}" text-anchor="middle" font-size="10" fill="#9C9488">¥${map[k].toFixed(0)}</text><text x="${x+w/2}" y="154" text-anchor="middle" font-size="9" fill="#9C9488">${parseInt(k.slice(5),10)}月</text>`;}).join('')+`</svg>`;
+}
+function lineWeight(arr){
+  if(arr.length<1)return '<div class="empty-state">暂无体重记录</div>';
+  if(arr.length===1)return `<div class="empty-state">仅 1 条体重记录（${arr[0].weight}kg），多记录后显示曲线</div>`;
+  const ws=arr.map(r=>parseFloat(r.weight));const min=Math.min(...ws)-0.2,max=Math.max(...ws)+0.2;
+  const pts=arr.map((r,i)=>{const x=30+i*(280/(arr.length-1));const y=130-((parseFloat(r.weight)-min)/(max-min))*100;return [x,y];});
+  const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 320 160" width="100%" height="160"><line x1="30" y1="140" x2="300" y2="140" stroke="#F0EAD0"/>`+
+    pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#7CB89A"/><text x="${p[0]}" y="${p[1]-8}" text-anchor="middle" font-size="10" fill="#3A352E">${parseFloat(arr[i].weight)}</text><text x="${p[0]}" y="155" text-anchor="middle" font-size="8" fill="#9C9488">${arr[i].time.slice(5)}</text>`).join('')+
+    `<path d="${path}" fill="none" stroke="#7CB89A" stroke-width="2"/></svg>`;
+}
+function barCare(list){
+  const map={};list.forEach(r=>map[r.itemType]=(map[r.itemType]||0)+1);
+  const keys=Object.keys(map);
+  if(!keys.length)return '<div class="empty-state">暂无护理数据</div>';
+  const max=Math.max(...keys.map(k=>map[k]));
+  return `<svg viewBox="0 0 320 160" width="100%" height="160"><line x1="30" y1="140" x2="310" y2="140" stroke="#F0EAD0"/>`+
+    keys.map((k,i)=>{const h=map[k]/max*110;const x=40+i*(270/keys.length);const w=Math.min(36,270/keys.length-10);return `<rect x="${x}" y="${140-h}" width="${w}" height="${h}" rx="5" fill="#A3C6E8"/><text x="${x+w/2}" y="${140-h-5}" text-anchor="middle" font-size="10" fill="#9C9488">${map[k]}次</text><text x="${x+w/2}" y="154" text-anchor="middle" font-size="9" fill="#9C9488">${k}</text>`;}).join('')+`</svg>`;
+}
+
+/* ============ 提醒 ============ */
+function renderRemind(){
+  const box=document.getElementById('view-remind');
+  const list=reminders.slice().sort((a,b)=>a.remindTime.localeCompare(b.remindTime));
+  const items=list.length?list.map(r=>{
+    const days=Math.round((new Date(r.remindTime)-new Date(TODAY))/86400000);
+    const over=days<0&&r.status==='pending';
+    const st=r.status==='done'?'已完成':r.status==='delay'?'已延后':over?'已逾期':days===0?'今天 '+r.remindTime:days+'天后';
+    const dotCls=over?'over':r.enabled?'on':'off';
+    const actBtn=r.status==='done'?'<span class="done-tag">已完成</span>':`<button class="btn sm line" ${r.enabled?'':'disabled'} onclick="handleRemind('${r.id}','done')">完成</button><button class="btn sm line" ${r.enabled?'':'disabled'} onclick="handleRemind('${r.id}','delay')">延后</button>`;
+    return `<div class="rem ${over?'over':''}">
+      <div class="top"><span class="rem-dot ${dotCls}"></span><span class="title">${esc(r.title)}</span>
+        <span class="when">${st}</span></div>
+      <div class="meta">${esc(r.catName)} · ${esc(r.type)} · 提前${r.advanceDays}天 · 重复${esc(r.repeat)}${r.note?` · 备注 ${esc(r.note)}`:''}</div>
+      <div class="acts">
+        <div class="switch ${r.enabled?'on':''}" onclick="toggleRemind('${r.id}')"></div>
+        ${actBtn}
+        <button class="btn sm line" onclick="delRemind('${r.id}')">删除</button>
+      </div></div>`;
+  }).join('') : '<div class="empty-state">还没有提醒，添加一个避免遗漏</div>';
+  box.innerHTML=items+'<div class="section-foot"><button class="btn" onclick="openRemindModal()">＋ 新建提醒</button></div>';
+}
+function toggleRemind(id){const r=reminders.find(x=>x.id===id);r.enabled=!r.enabled;saveAll();renderRemind();renderToday();}
+function handleRemind(id,act){
+  const r=reminders.find(x=>x.id===id);if(!r)return;
+  if(act==='done'){r.status='done';toast('已标记完成');}
+  else if(act==='delay'){const d=new Date(r.remindTime);d.setDate(d.getDate()+7);r.remindTime=d.toISOString().slice(0,10);r.status='pending';toast('已延后7天');}
+  saveAll();renderRemind();renderToday();
+}
+function delRemind(id){if(!confirm('删除这条提醒？'))return;reminders=reminders.filter(r=>r.id!==id);saveAll();renderRemind();renderToday();}
+function openRemindModal(){
+  const sheet=document.getElementById('sheet');
+  sheet.innerHTML=`<h3>新建周期提醒<button class="close" onclick="closeModal()">×</button></h3>
+    <div class="field"><label>关联猫咪</label><select id="rmCat">${cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>提醒标题</label><input id="rmTitle" placeholder="如：体外驱虫 / 年度体检"></div>
+    <div class="field"><label>事项类型</label><select id="rmType"><option>疫苗到期</option><option>驱虫周期</option><option>年度体检</option><option>用品补货</option><option>用药复查</option><option>自定义周期</option></select></div>
+    <div class="row"><div class="field"><label>提醒时间</label><input id="rmTime" type="date"></div>
+    <div class="field"><label>提前预警(天)</label><input id="rmAdv" type="number" value="3"></div></div>
+    <div class="field"><label>重复周期</label><select id="rmRep"><option>一次性</option><option>每月</option><option>每季度</option><option>每年</option><option>自定义天数</option></select></div>
+    <div class="field"><label>备注</label><input id="rmNote" placeholder="如：记得带猫咪 / 备用药名"></div>
+    <div class="row" style="margin-top:14px"><button class="btn line" onclick="closeModal()">取消</button><button class="btn" onclick="saveRemind()">保存提醒</button></div>`;
+  openModal();
+}
+function saveRemind(){
+  const cat=catById(document.getElementById('rmCat').value);
+  const title=document.getElementById('rmTitle').value.trim();
+  if(!title){toast('请填写提醒标题');return;}
+  reminders.push({id:uid(),catId:cat.id,catName:cat.name,title,type:document.getElementById('rmType').value,remindTime:document.getElementById('rmTime').value||TODAY,advanceDays:parseInt(document.getElementById('rmAdv').value)||0,repeat:document.getElementById('rmRep').value,note:document.getElementById('rmNote').value.trim(),enabled:true,status:'pending'});
+  saveAll();closeModal();renderRemind();renderToday();toast('已添加提醒');
+}
+
+/* ============ 猫咪档案 ============ */
+function renderCats(){
+  const box=document.getElementById('profileCats');
+  box.innerHTML=`<div class="cat-grid">`+cats.map(c=>`
+    <div class="cat-card ${c.id===currentCatId?'default':''}">
+      <div class="ava">${c.avatar?`<img src="${c.avatar}">`:'猫'}</div>
+      <div class="nm">${esc(c.name)} ${c.id===currentCatId?'<span class="badge">默认</span>':''}</div>
+      <div class="info">
+        <div><span class="lab">性别</span>${esc(c.gender)}</div>
+        <div><span class="lab">品种</span>${esc(c.breed||'-')}</div>
+        <div><span class="lab">月龄</span>${esc(c.birthMonth?c.birthMonth+'月龄':'-')}</div>
+        <div><span class="lab">毛色</span>${esc(c.furColor||'-')}</div>
+        <div><span class="lab">绝育</span>${esc(c.neutered||'-')}</div>
+        ${c.personality?`<div><span class="lab">性格</span>${esc(c.personality)}</div>`:''}
+        ${c.note?`<div><span class="lab">备注</span>${esc(c.note)}</div>`:''}
+      </div>
+      <div class="acts">
+        ${c.id!==currentCatId?`<button class="btn sm ghost" onclick="setDefaultCat('${c.id}')">设为默认</button>`:''}
+        <button class="btn sm line" onclick="openCatModal('${c.id}')">编辑</button>
+        <button class="btn sm line" onclick="delCat('${c.id}')">删除</button>
+      </div>
+    </div>`).join('')+`<div class="cat-card add" onclick="openCatModal()" title="新增猫咪档案"><div class="add-inner">＋</div></div></div>`;
+}
+function setDefaultCat(id){cats.forEach(c=>c.isDefault=(c.id===id));currentCatId=id;localStorage.setItem(K+'cur',id);saveAll();renderCats();renderToday();toast('已切换默认猫咪');}
+function delCat(id){
+  const c=catById(id);if(!c)return;
+  if(!confirm(`确定删除「${c.name}」的档案吗？\n删除后该猫已有的台账记录会保留，但关联关系将解除。`))return;
+  cats=cats.filter(x=>x.id!==id);
+  records.forEach(r=>{if(r.catId===id){r.catId='';r.catName='（已删除猫）'+r.catName;}});
+  if(currentCatId===id){currentCatId=cats[0]?.id||'';localStorage.setItem(K+'cur',currentCatId);}
+  saveAll();renderCats();renderLedger();renderToday();toast('已删除档案');
+}
+function openCatModal(id){
+  const c=id?cats.find(x=>x.id===id):null;
+  const d=c?JSON.parse(JSON.stringify(c)):{id:uid(),name:'',gender:'母',breed:'',birthMonth:'',avatar:'',furColor:'',neutered:'未绝育',personality:'',note:'',isDefault:false};
+  const sheet=document.getElementById('sheet');
+  sheet.innerHTML=`<h3>${c?'编辑猫咪档案':'新增猫咪档案'}<button class="close" onclick="closeModal()">×</button></h3>
+    <div class="field"><label>头像（选填，从相册选择）</label>
+      <div class="ava-up">
+        <div class="ava-prev" id="avaPrev">${d.avatar?`<img src="${esc(d.avatar)}">`:'猫'}</div>
+        <div class="ava-btns">
+          <input type="file" id="cAvatarFile" accept="image/*" style="display:none" onchange="onAvatarPick(this)">
+          <button type="button" class="btn line sm" onclick="document.getElementById('cAvatarFile').click()">选择相册图片</button>
+          ${d.avatar?`<button type="button" class="btn line sm" onclick="clearAvatar()">移除</button>`:''}
+        </div>
+      </div>
+      <input type="hidden" id="cAvatar" value="${esc(d.avatar)}">
+    </div>
+    <div class="row"><div class="field"><label>昵称（必填）</label><input id="cName" value="${esc(d.name)}"></div>
+    <div class="field"><label>性别</label><select id="cGender"><option ${d.gender==='母'?'selected':''}>母</option><option ${d.gender==='公'?'selected':''}>公</option></select></div></div>
+    <div class="row"><div class="field"><label>品种</label><input id="cBreed" value="${esc(d.breed)}"></div>
+    <div class="field"><label>出生月龄</label><input id="cMonth" type="number" value="${d.birthMonth}"></div></div>
+    <div class="row"><div class="field"><label>毛色</label><input value="${esc(d.furColor)}" id="cFur"></div>
+    <div class="field"><label>绝育状态</label><select id="cNeu"><option ${d.neutered==='已绝育'?'selected':''}>已绝育</option><option ${d.neutered==='未绝育'?'selected':''}>未绝育</option></select></div></div>
+    <div class="field"><label>性格</label><input id="cPer" value="${esc(d.personality)}"></div>
+    <div class="field"><label>备注</label><input id="cNote" value="${esc(d.note)}"></div>
+    <div class="row" style="margin-top:14px"><button class="btn line" onclick="closeModal()">取消</button><button class="btn" onclick="saveCat('${d.id}')">保存</button></div>`;
+  openModal();
+}
+function saveCat(id){
+  const name=document.getElementById('cName').value.trim();
+  if(!name){toast('请填写猫咪昵称');return;}
+  const data={id,name,gender:document.getElementById('cGender').value,breed:document.getElementById('cBreed').value,birthMonth:document.getElementById('cMonth').value,furColor:document.getElementById('cFur').value,neutered:document.getElementById('cNeu').value,personality:document.getElementById('cPer').value,note:document.getElementById('cNote').value,avatar:document.getElementById('cAvatar').value,isDefault:false};
+  const idx=cats.findIndex(c=>c.id===id);
+  if(idx>=0)cats[idx]=data;else{cats.push(data);if(!currentCatId)currentCatId=id;}
+  if(!currentCatId)currentCatId=id;
+  saveAll();closeModal();renderCats();renderToday();toast('已保存');
+}
+
+function onAvatarPick(input){
+  const f=input.files&&input.files[0];
+  if(!f)return;
+  const rd=new FileReader();
+  rd.onload=function(){
+    const dataUrl=rd.result;
+    const img=new Image();
+    img.onload=function(){
+      const max=400,w=img.width,h=img.height;
+      const scale=Math.min(1,max/Math.max(w,h));
+      const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
+      const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+      cv.getContext('2d').drawImage(img,0,0,cw,ch);
+      let data;try{data=cv.toDataURL('image/jpeg',0.85);}catch(err){data=dataUrl;}
+      document.getElementById('cAvatar').value=data;
+      document.getElementById('avaPrev').innerHTML='<img src="'+data+'">';
+    };
+    img.onerror=function(){toast('图片读取失败');};
+    img.src=dataUrl;
+  };
+  rd.readAsDataURL(f);
+}
+function clearAvatar(){
+  const inp=document.getElementById('cAvatarFile');if(inp)inp.value='';
+  document.getElementById('cAvatar').value='';
+  document.getElementById('avaPrev').innerHTML='猫';
+}
+
+/* ============ 设置与备份 ============ */
+function renderSettings(){
+  const box=document.getElementById('profileSettings');
+  box.innerHTML=`<div class="card"><h2>数据备份与恢复</h2>
+    <div class="row">
+      <button class="btn ghost" onclick="exportJSON()">导出 JSON 备份</button>
+      <button class="btn line" onclick="document.getElementById('imp').click()">导入恢复</button>
+      <input id="imp" type="file" accept="application/json" style="display:none" onchange="importJSON(this)">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn line" onclick="exportCSV()">导出消费 CSV</button>
+      <button class="btn danger" onclick="clearAll()">清空全部数据</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" onclick="loadSample()">载入示例数据（演示用）</button>
+    </div>
+    <div class="hint">数据仅保存在你本机浏览器（localStorage），不会上传服务器。换设备/清缓存前请先导出备份。</div>
+  </div>`;
+}
+function exportJSON(){
+  const data={cats,records,reminders,exportAt:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='猫咪记录备份_'+TODAY+'.json';a.click();toast('已导出备份');
+}
+function importJSON(input){
+  const f=input.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);cats=d.cats||[];records=d.records||[];reminders=d.reminders||[];currentCatId=cats[0]?.id||'';saveAll();renderAll();toast('已恢复 '+records.length+' 条记录');}catch(e){toast('文件格式错误');}};rd.readAsText(f);
+}
+function exportCSV(){
+  const exp=records.filter(r=>r.category==='消费支出'&&r.amount>0);
+  let csv='猫咪,时间,类别,事项,商品,渠道,金额,数量,有效期\n';
+  exp.forEach(r=>{csv+=`${r.catName},${r.time},${r.category},${r.itemType},${r.productName},${r.channel},${r.amount},${r.qty},${r.validDate}\n`;});
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='猫咪消费_'+TODAY+'.csv';a.click();toast('已导出 CSV');
+}
+function loadSample(){
+  if(!confirm('载入示例数据将覆盖当前所有数据，仅用于演示。确定继续？'))return;
+  localStorage.removeItem(K+'cats');localStorage.removeItem(K+'records');localStorage.removeItem(K+'reminders');localStorage.removeItem(K+'cur');
+  cats=records=reminders=null;seed();renderAll();toast('已载入示例数据');
+}
+function clearAll(){
+  if(!confirm('确定清空所有猫咪档案与台账记录吗？此操作不可撤销！'))return;
+  localStorage.removeItem(K+'cats');localStorage.removeItem(K+'records');localStorage.removeItem(K+'reminders');localStorage.removeItem(K+'cur');
+  cats=[];records=[];reminders=[];currentCatId='';saveAll();renderAll();toast('已清空全部数据');
+}
+
+/* ============ 弹层控制 ============ */
+function openModal(){document.getElementById('mask').classList.add('open');}
+function closeModal(){document.getElementById('mask').classList.remove('open');}
+
+/* ============ 初始化 ============ */
+function renderProfile(){renderCats();renderSettings();}
+function renderAll(){renderToday();renderLedger();renderProfile();}
+renderAll();
+</script>
+</body>
+</html>
